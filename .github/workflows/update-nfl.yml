@@ -1351,6 +1351,98 @@ jobs:
               report_path.write_bytes(encode(out)); print('Data Integrity 4.11: '+json.dumps(out.get('totals',{'ok':False})))
           if __name__=='__main__': main()
           PY
+      - name: Historical Data Protection 4.22 - snapshot independiente
+        id: historical422
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, pathlib, shutil, subprocess
+          from collections import defaultdict
+          root = pathlib.Path('data')
+          dest = pathlib.Path(os.environ['RUNNER_TEMP']) / 'boru-historical-422'
+          dest.mkdir(exist_ok=False)
+          target = dest / 'data'
+          target.mkdir()
+          def digest(raw): return hashlib.sha256(raw).hexdigest()
+          def canonical(value):
+              return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
+          def fingerprint(rows):
+              # Preserve array order: order changes can also affect the browser reconstruction.
+              return {'count':len(rows), 'sha256':digest(canonical(rows))}
+          files = {}
+          historical = {}
+          for path in sorted(root.glob('*.json')):
+              raw = path.read_bytes()
+              (target / path.name).write_bytes(raw)
+              if digest((target / path.name).read_bytes()) != digest(raw):
+                  raise RuntimeError('Copia no verificable: '+path.name)
+              files[path.name] = {'bytes':len(raw), 'sha256':digest(raw)}
+          required = {'player_stats.json','snap_counts.json','pbp_integrity_manifest.json','pbp_reconciled_cohort.json', 'game_context_2023.json','game_context_2024.json'}
+          missing = sorted(required - set(files))
+          def read(name): return json.loads((target/name).read_bytes())
+          for name in ('player_stats.json','snap_counts.json','snap_counts_corrected.json'):
+              if name not in files: continue
+              doc = read(name)
+              rows = doc.get('records',[])
+              for year in (2023,2024):
+                  subset = [r for r in rows if str(r.get('season'))==str(year)]
+                  historical[f'{name}:{year}'] = {**fingerprint(subset),'source_ok':doc.get('ok') is not False and bool(subset) and doc.get('seasons',{}).get(str(year),{}).get('ok') is not False}
+          for year in (2023,2024):
+              name = f'game_context_{year}.json'
+              if name not in files: continue
+              doc=read(name)
+              for key in ('teams','players'):
+                  subset=doc.get(key,[])
+                  historical[f'{name}:{key}']={**fingerprint(subset),'source_ok':doc.get('ok') is True and bool(subset),'covered':doc.get('games_covered'),'expected':doc.get('games_expected')}
+          name='pbp_reconciled_cohort.json'
+          if name in files:
+              doc=read(name)
+              for year in (2023,2024):
+                  subset=[r for r in doc.get('fields',[]) if r and str(r[0])==str(year)]
+                  historical[f'{name}:{year}']={**fingerprint(subset),'source_ok':bool(subset)}
+          audit_ok=False
+          if not missing:
+              audit=read('pbp_integrity_manifest.json')
+              audit_ok=(audit.get('ok') is True and audit.get('source_sha256',{}).get('stats')==files['player_stats.json']['sha256'] and audit.get('snapshot',{}).get('sha256')==files[name]['sha256'])
+          manifest={'protocol':'4.22-source-archive','created_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'commit':os.environ['GITHUB_SHA'],'files':files,'historical':historical,'missing_required':missing,'audit_411_hashes_match':audit_ok,'note':'Source archive only; not a reproduction or replacement of frozen 4.14-B training hashes.'}
+          # Compare historical data against the most recent available prior independent archive.
+          comparison={'status':'baseline','previous_run':None,'changed':[]}
+          try:
+              repo=os.environ['GITHUB_REPOSITORY']; run=os.environ['GITHUB_RUN_ID']
+              listing=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts?name=boru-historical-data-4.22&per_page=100'],text=True,timeout=45))
+              candidates=[a for a in listing.get('artifacts',[]) if not a.get('expired') and a.get('name')=='boru-historical-data-4.22' and str((a.get('workflow_run') or {}).get('id'))!=run and (a.get('workflow_run') or {}).get('id')]
+              if candidates:
+                  prev=max(candidates,key=lambda a:a['created_at']); rid=str(prev['workflow_run']['id'])
+                  previous=pathlib.Path(os.environ['RUNNER_TEMP'])/'boru-historical-422-previous'
+                  subprocess.run(['gh','run','download',rid,'--repo',repo,'--name','boru-historical-data-4.22','--dir',str(previous)],check=True,timeout=90)
+                  old=json.loads((previous/'manifest.json').read_text(encoding='utf-8'))
+                  if old.get('protocol')!='4.22-source-archive' or old.get('run_id')!=rid: raise ValueError('Manifiesto previo incompatible')
+                  prior=old['historical']
+                  changed=[k for k in sorted(set(prior)|set(historical)) if prior.get(k)!=historical.get(k)]
+                  comparison={'status':'changed' if changed else 'unchanged','previous_run':rid,'changed':changed}
+                  if changed: print('::warning::4.22 cambios historicos: '+', '.join(changed))
+          except Exception as exc:
+              comparison={'status':'comparison_unavailable','previous_run':None,'changed':[],'error':type(exc).__name__}
+              print('::warning::4.22 no se pudo comparar con respaldo anterior: '+type(exc).__name__)
+          manifest['comparison']=comparison
+          (dest/'manifest.json').write_bytes(canonical(manifest))
+          print(f'Historical Data Protection 4.22: {len(files)} archivos; comparacion={comparison["status"]}; auditoria 4.11={audit_ok}')
+          for k,v in historical.items(): print(f'4.22 {k}: {v["count"]} registros; SHA-256={v["sha256"]}; fuente_ok={v["source_ok"]}')
+          if missing or not audit_ok or any(not v['source_ok'] for v in historical.values()):
+              print('::warning::4.22 respaldo de diagnostico: fuentes incompletas o no verificadas; no utilizar como entrenamiento certificado')
+          PY
+      - name: Historical Data Protection 4.22 - guardar respaldo 90 dias
+        if: steps.historical422.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: boru-historical-data-4.22
+          path: ${{ runner.temp }}/boru-historical-422/
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: false
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
