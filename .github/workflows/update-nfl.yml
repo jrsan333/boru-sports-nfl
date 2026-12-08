@@ -115,39 +115,189 @@ jobs:
           pathlib.Path('data').mkdir(exist_ok=True)
           pathlib.Path('data/injuries.json').write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
           PY
-      - name: Descargar plantillas NFL y estados de reserva (nflverse)
+      - name: Descargar plantillas NFL y estados de reserva (nflverse) - 4.23
+        id: rosters423
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import csv, datetime, io, json, pathlib, urllib.request
+          import csv, datetime, io, json, os, pathlib, subprocess, urllib.request
+          from collections import Counter, defaultdict
           now = datetime.datetime.now(datetime.timezone.utc)
           season = now.year if now.month >= 3 else now.year - 1
-          url = f'https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_{season}.csv'
+          root = pathlib.Path('data')
+          root.mkdir(exist_ok=True)
+          teams = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
+          aliases = {'LAR':'LA','JAC':'JAX','WSH':'WAS','OAK':'LV','SD':'LAC','STL':'LA'}
+          protocol = '4.23-roster-coverage'
+          artifact = f'boru-rosters-valid-4.23-{season}'
           result = {'source':'nflverse - plantillas semanales','season':season,'fetched_at':now.isoformat(),'source_modified':None,'week':None,'ok':False,'records':[]}
+          audit = {'protocol':protocol,'season':season,'checked_at':now.isoformat(),'weeks':{},'latest_source_week':None,'last_stats_week':None,'backup_status':'none','error':None}
           def clean(v):
               return '' if v is None or str(v).strip().lower() in ('','na','nan','null','none') else str(v).strip()
-          try:
-              req = urllib.request.Request(url, headers={'User-Agent':'BORU-NFL/1.0'})
-              with urllib.request.urlopen(req, timeout=45) as response:
-                  result['source_modified'] = response.headers.get('Last-Modified')
-                  rows = list(csv.DictReader(io.StringIO(response.read().decode('utf-8-sig'))))
-              valid = [r for r in rows if clean(r.get('week')).isdigit() and clean(r.get('game_type')).upper() in ('REG','R') and clean(r.get('gsis_id')) and clean(r.get('status'))]
-              if not valid: raise ValueError('Sin plantillas REG interpretables')
-              week = max(int(r['week']) for r in valid)
-              records = []
-              for r in valid:
-                  if int(r['week']) != week: continue
+          def team(v):
+              t = clean(v).upper()
+              return aliases.get(t,t)
+          def week(v):
+              v = clean(v)
+              return int(v) if v.isdigit() and 1 <= int(v) <= 18 else None
+          def valid_records(records):
+              return (isinstance(records,list) and len(records)>=500
+                      and all(isinstance(r,dict) and r.get('team') in teams and clean(r.get('gsis_id')) and clean(r.get('name')) and clean(r.get('status')) for r in records)
+                      and {r['team'] for r in records} == teams
+                      and len({(r['gsis_id'],r['team']) for r in records})==len(records))
+          def snapshot(records,w):
+              return {**result,'ok':True,'week':w,'records':records}
+          def read_backup():
+              # Only same-season, validated snapshots from earlier runs. Never refresh their timestamps.
+              repo = os.environ['GITHUB_REPOSITORY']
+              run = os.environ['GITHUB_RUN_ID']
+              listing = subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts?name={artifact}&per_page=100','--paginate','--slurp'],text=True,timeout=45)
+              items = [a for page in json.loads(listing) for a in page.get('artifacts',[])
+                       if a.get('name')==artifact and not a.get('expired')
+                       and (a.get('workflow_run') or {}).get('id')
+                       and str(a['workflow_run']['id'])!=run]
+              for a in sorted(items,key=lambda a:a['created_at'],reverse=True)[:3]:
+                  rid = str(a['workflow_run']['id'])
+                  dest = pathlib.Path(os.environ['RUNNER_TEMP'])/f'boru-roster-prior-{a["id"]}'
+                  try:
+                      subprocess.run(['gh','run','download',rid,'--repo',repo,'--name',artifact,'--dir',str(dest)],check=True,timeout=60)
+                      doc = json.loads((dest/'rosters_last_valid.json').read_text(encoding='utf-8'))
+                      stamp = datetime.datetime.fromisoformat(doc['fetched_at'])
+                      if (doc.get('season')!=season or doc.get('ok') is not True
+                          or type(doc.get('week')) is not int or not 1<=doc['week']<=18
+                          or stamp.tzinfo is None or stamp>now or not valid_records(doc.get('records'))):
+                          raise ValueError('Respaldo incompatible')
+                      audit['backup_status']='restored'
+                      audit['backup_run']=rid
+                      return doc
+                  except Exception as exc:
+                      print(f'::warning::Respaldo plantillas {rid}: {type(exc).__name__}')
+              return None
+          def inspect_rows(rows):
+              grouped = defaultdict(dict)
+              coverage = defaultdict(Counter)
+              raw_teams = defaultdict(Counter)
+              conflicting = defaultdict(set)
+              for r in rows:
+                  w = week(r.get('week'))
+                  if w is None or clean(r.get('game_type')).upper() not in ('REG','R') or clean(r.get('season'))!=str(season):
+                      continue
+                  c = coverage[w]
+                  c['raw_rows'] += 1
+                  t = team(r.get('team'))
+                  raw_teams[w][t or '(vacio)'] += 1
+                  if t not in teams:
+                      c['invalid_team'] += 1
+                      continue
+                  pid = clean(r.get('gsis_id'))
+                  status = clean(r.get('status'))
                   name = clean(r.get('full_name')) or clean(r.get('football_name')) or clean(r.get('player_name'))
                   if not name: name = ' '.join(filter(None,[clean(r.get('first_name')),clean(r.get('last_name'))]))
-                  if not name: continue
-                  records.append({'name':name,'gsis_id':clean(r.get('gsis_id')),'espn_id':clean(r.get('espn_id')),'team':clean(r.get('team')),'position':clean(r.get('position')),'status':clean(r.get('status')),'status_description':clean(r.get('status_description')),'headshot':clean(r.get('headshot_url')) or clean(r.get('headshot'))})
-              if len(records)<500 or len({r['team'] for r in records if r['team']})<32: raise ValueError('Cobertura de plantillas insuficiente')
-              result.update(ok=True,week=week,records=records)
-              print(f'Plantillas: semana {week}, {len(records)} jugadores, {len(set(r["team"] for r in records))} equipos')
-          except Exception as exc:
-              print(f'::warning::Plantillas no disponibles: {type(exc).__name__}: {exc}')
-          pathlib.Path('data').mkdir(exist_ok=True)
-          pathlib.Path('data/rosters.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+                  if not pid or not status or not name:
+                      c['missing_id'] += int(not pid)
+                      c['missing_status'] += int(not status)
+                      c['missing_name'] += int(not name)
+                      continue
+                  item = {'name':name,'gsis_id':pid,'espn_id':clean(r.get('espn_id')),'team':t,'position':clean(r.get('position')),'status':status,'status_description':clean(r.get('status_description')) or clean(r.get('status_description_abbr')),'headshot':clean(r.get('headshot_url')) or clean(r.get('headshot'))}
+                  key = (pid,t)
+                  if key in grouped[w]:
+                      c['duplicate_rows'] += 1
+                      if grouped[w][key]!=item: conflicting[w].add(key)
+                  else: grouped[w][key] = item
+              snapshots = {}
+              for w,c in sorted(coverage.items()):
+                  records = [r for k,r in grouped[w].items() if k not in conflicting[w]]
+                  counts = Counter(r['team'] for r in records)
+                  missing = sorted(teams-set(counts))
+                  ok = valid_records(records)
+                  audit['weeks'][str(w)] = {**{k:c[k] for k in ('raw_rows','invalid_team','missing_id','missing_status','missing_name','duplicate_rows')},'conflicting_keys':len(conflicting[w]),'records':len(records),'teams':len(counts),'missing_teams':missing,'raw_team_counts':dict(sorted(raw_teams[w].items())),'valid_team_counts':{t:counts[t] for t in sorted(teams)},'ok':ok}
+                  print(f'4.23 Plantillas semana {w}: {len(records)} jugadores; {len(counts)}/32 equipos; faltan={",".join(missing) or "ninguno"}; filas={c["raw_rows"]}; sin ID={c["missing_id"]}; sin estado={c["missing_status"]}; sin nombre={c["missing_name"]}; conflictos={len(conflicting[w])}')
+                  if ok: snapshots[w] = snapshot(records,w)
+              return snapshots
+          def main():
+              previous = None
+              snapshots = {}
+              try:
+                  stats = json.loads((root/'player_stats.json').read_text(encoding='utf-8'))
+                  audit['last_stats_week'] = max((r['week'] for r in stats['records'] if r.get('season')==season and type(r.get('week')) is int and 1<=r['week']<=18),default=None)
+              except Exception as exc:
+                  audit['stats_error']=type(exc).__name__
+              try:
+                  previous = read_backup()
+              except Exception as exc:
+                  audit['backup_status']='unavailable'
+                  print(f'::warning::Consulta de respaldo: {type(exc).__name__}')
+              try:
+                  url = f'https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_{season}.csv'
+                  req = urllib.request.Request(url, headers={'User-Agent':'BORU-NFL/1.0'})
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      result['source_modified'] = response.headers.get('Last-Modified')
+                      raw = response.read(50_000_001)
+                  if len(raw)>50_000_000: raise ValueError('Fuente demasiado grande')
+                  rows = csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
+                  required = {'season','week','game_type','team','gsis_id','status'}
+                  if not required.issubset(rows.fieldnames or []):
+                      raise ValueError('Columnas ausentes: '+', '.join(sorted(required-set(rows.fieldnames or []))))
+                  audit['columns'] = rows.fieldnames
+                  snapshots = inspect_rows(rows)
+                  latest = max((int(w) for w in audit['weeks']),default=None)
+                  audit['latest_source_week'] = latest
+                  if latest is None: raise ValueError('Sin semanas REG interpretables')
+                  result['week'] = latest
+                  if latest not in snapshots: raise ValueError('Cobertura de plantillas insuficiente en semana mas reciente')
+                  if audit['last_stats_week'] is not None and latest<audit['last_stats_week']:
+                      raise ValueError('Plantillas atrasadas respecto de estadisticas semanales')
+                  if previous and latest<previous['week']: raise ValueError('Retroceso respecto al respaldo previo')
+                  result.update(snapshots[latest])
+                  print(f'Plantillas: semana {latest}, {len(result["records"])} jugadores, 32 equipos')
+              except Exception as exc:
+                  audit['error'] = f'{type(exc).__name__}: {exc}'
+                  print('::warning::Plantillas no disponibles: '+audit['error'])
+              # Keep the newest independently valid snapshot; do not expose stale data as current.
+              best = snapshots[max(snapshots)] if snapshots else None
+              # An old-week download is not evidence that the historical snapshot changed today.
+              if previous and (best is None or previous['week']>=best['week']) and not result['ok']:
+                  best = previous
+              if result['ok']:
+                  best = result.copy()
+              result['protocol']=protocol
+              result['last_valid_week']=best['week'] if best else None
+              result['last_valid_available']=best is not None
+              result['error']=audit['error']
+              audit['current_ok']=result['ok']
+              audit['last_valid_week']=result['last_valid_week']
+              audit['last_valid_fetched_at']=best.get('fetched_at') if best else None
+              def write(path,doc):
+                  path.write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+              write(root/'rosters.json',result)
+              write(root/'rosters_audit.json',audit)
+              backup_path = root/'rosters_last_valid.json'
+              if best:
+                  write(backup_path,best)
+              else:
+                  backup_path.unlink(missing_ok=True)
+              # Archive only a newly obtained validated snapshot; never renew an old artifact.
+              if best is not None and best is not previous:
+                  dest = pathlib.Path(os.environ['RUNNER_TEMP'])/'boru-rosters-valid-423'
+                  dest.mkdir(exist_ok=True)
+                  write(dest/'rosters_last_valid.json',best)
+                  with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
+                      f.write(f'backup_ready=true\nartifact_name={artifact}\n')
+              print(f'4.23 Plantillas resultado: ok={result["ok"]}; semana_fuente={audit["latest_source_week"]}; semana_stats={audit["last_stats_week"]}; respaldo_semana={result["last_valid_week"]}; respaldo_estado={audit["backup_status"]}')
+          if __name__=='__main__':
+              main()
           PY
+      - name: Plantillas 4.23 - guardar ultimo respaldo valido
+        if: steps.rosters423.outputs.backup_ready == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.rosters423.outputs.artifact_name }}
+          path: ${{ runner.temp }}/boru-rosters-valid-423/rosters_last_valid.json
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: false
       - name: Descargar calendario NFL (nflverse)
         run: |
           python3 - <<'PY'
