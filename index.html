@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/><meta content="#08121d" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/><meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/><meta content="BÖRÜ NFL" name="apple-mobile-web-app-title"/>
-<title>BÖRÜ NFL · Fase 4.22-E3 — Independent Results Evaluation</title>
+<title>BÖRÜ NFL · Fase 4.24 — Roster Intelligence</title>
 <style>
 :root{color-scheme:dark;--bg:#080f19;--panel:#111e2d;--panel2:#152438;--line:#2b4253;--txt:#f1f8fa;--muted:#a8bbc8;--teal:#69ead1;--tealfade:#173b3a;--red:#ff9b99;--amber:#ffd392}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#143c4b 0,transparent 55%),var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
@@ -70,14 +70,14 @@ input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-widt
 </style></head>
 <body>
 <div class="shell">
-<header class="topbar"><div class="brand"><div class="brandlogo">B</div><div><small>SPORTS ANALYTICS</small><strong>BÖRÜ · NFL</strong><small style="display:block;letter-spacing:.04em;margin-top:3px">v4.22-E3</small></div></div><span class="sync" id="sourceBadge">Datos de muestra</span></header>
+<header class="topbar"><div class="brand"><div class="brandlogo">B</div><div><small>SPORTS ANALYTICS</small><strong>BÖRÜ · NFL</strong><small style="display:block;letter-spacing:.04em;margin-top:3px">v4.24</small></div></div><span class="sync" id="sourceBadge">Datos de muestra</span></header>
 <nav aria-label="Secciones" class="nav"><button class="active" data-tab="inicio">Inicio</button><button data-tab="jugador">Jugadores</button><button data-tab="comparador">Comparar</button><button data-tab="modelo">Análisis</button><button data-tab="lab" type="button">Laboratorio</button></nav>
 <section class="page active" id="page-inicio">
-<div class="hero"><div class="eyebrow">NFL · Fase 4.22-B</div><h1>Tu análisis NFL</h1><p>Consulta estadísticas y estimaciones experimentales. Las pruebas prospectivas y controles técnicos están en Laboratorio.</p></div>
+<div class="hero"><div class="eyebrow">NFL · Fase 4.24</div><h1>Tu análisis NFL</h1><p>Consulta estadísticas y estimaciones experimentales. Las pruebas prospectivas y controles técnicos están en Laboratorio.</p></div>
 <div class="grid"><div class="card full"><h2>¿Qué quieres consultar?</h2><p class="subtle">Empieza por el jugador y el mercado; confirma el partido y la disponibilidad antes de interpretar una estimación.</p><div class="btns"><button class="btn primary" data-ui-target="jugador" type="button">1 · Buscar jugador</button><button class="btn secondary" data-ui-target="modelo" type="button">2 · Analizar partido</button><button class="btn secondary" data-ui-target="comparador" type="button">Comparar cuotas</button></div><div class="btns"><button class="btn secondary" data-ui-target="lab" type="button">Laboratorio · Pruebas semanales</button><button class="btn secondary" data-ui-target="lab:e420Run" type="button">Diagnóstico del sistema</button></div></div>
 <details class="ui-fold ui-home-fold"><summary>Caso de referencia histórico · Joe Burrow</summary><div class="card"><h2>Partido de referencia</h2><div class="pills"><span class="pill">CIN vs WAS</span><span class="pill">23 nov 2026</span><span class="pill demo">Corte previo: semana 12</span></div><h2 style="font-size:25px;margin:18px 0 6px">Joe Burrow</h2><p>Passing yards · Primera comparación de la app</p><div class="kpis" id="homeKpis" style="margin-top:16px"><div class="kpi"><span>Partidos</span><strong>—</strong></div><div class="kpi"><span>Media</span><strong>—</strong></div><div class="kpi"><span>Últimos 5</span><strong>—</strong></div></div><div class="btns"><button class="btn primary" data-go="jugador">Ver estadísticas</button><button class="btn secondary" data-go="comparador">Comparar cuotas</button></div></div></details>
 <div class="card"><h2>Estado de los datos</h2><p id="dataInfo">Cargando datos iniciales…</p><div class="status warn" id="dataStatus">El historial precargado es una muestra del análisis anterior. La actualización automática requiere publicar esta app.</div><div class="btns"><button class="btn secondary" id="reloadData">Buscar actualización</button></div><div class="install"><strong>📲 Convertir en app del iPhone</strong><p class="subtle">Cuando esté publicada en HTTPS: abre en Safari → Compartir → Agregar a pantalla de inicio.</p></div></div>
-<details class="ui-fold ui-home-fold"><summary>Acerca del proyecto y sus límites</summary><div class="card full"><h2>Qué estamos construyendo</h2><div class="pills"><span class="pill">✓ Histórico por jugador</span><span class="pill">✓ Cotejo de momios</span><span class="pill">✓ Importar CSV</span><span class="pill">✓ Datos semanales automáticos</span><span class="pill">✓ Modelo exploratorio + pruebas retrospectivas</span><span class="pill">⏳ Modelo validado</span><span class="pill">⏳ Parlays</span></div><p class="subtle" style="margin-top:14px">La pestaña Modelo calcula estimaciones experimentales y mide errores en partidos pasados. No hay calibración completa ni un motor de parlays todavía.</p></div></details>
+<div class="card full"><h2>Roster Intelligence · Plantillas NFL</h2><p class="subtle">Cobertura según calendario, semana disponible y semana objetivo. Los respaldos no certifican disponibilidad actual.</p><div id="roster424Home" class="status warn" aria-live="polite">Consultando plantillas publicadas…</div><div class="btns"><button type="button" class="btn secondary" id="roster424Refresh">Actualizar estado de plantillas</button></div></div><details class="ui-fold ui-home-fold"><summary>Acerca del proyecto y sus límites</summary><div class="card full"><h2>Qué estamos construyendo</h2><div class="pills"><span class="pill">✓ Histórico por jugador</span><span class="pill">✓ Cotejo de momios</span><span class="pill">✓ Importar CSV</span><span class="pill">✓ Datos semanales automáticos</span><span class="pill">✓ Modelo exploratorio + pruebas retrospectivas</span><span class="pill">⏳ Modelo validado</span><span class="pill">⏳ Parlays</span></div><p class="subtle" style="margin-top:14px">La pestaña Modelo calcula estimaciones experimentales y mide errores en partidos pasados. No hay calibración completa ni un motor de parlays todavía.</p></div></details>
 </div>
 </section>
 <section class="page" id="page-jugador">
@@ -125,7 +125,7 @@ input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-widt
 <div><label for="modelLine">Línea Over</label><input id="modelLine" min="0" placeholder="Captura dato actual" step="0.5" type="number"/></div></div>
 <div class="field" id="injuryRadar"><h2 style="margin-bottom:5px">Injury Radar Plus · Lesiones y plantilla</h2>
 <p class="subtle">Ficha del jugador, reporte reciente de ESPN y última plantilla semanal de nflverse. No confirman participación para un partido ni sustituyen la lista oficial de inactivos.</p>
-<div aria-live="polite" class="status warn" id="injuryOutput">Consultando reporte publicado…</div>
+<div aria-live="polite" class="status warn" id="roster424Model">Consulta el estado de la plantilla semanal.</div><div aria-live="polite" class="status warn" id="injuryOutput">Consultando reporte publicado…</div>
 <div class="btns"><button class="btn secondary" id="reloadInjuries" type="button">Actualizar consulta</button></div>
 <p class="subtle"><a href="https://www.espn.com/nfl/injuries" rel="noopener" target="_blank">Reporte ESPN</a> · <a href="https://nflreadr.nflverse.com/articles/dictionary_roster_status.html" rel="noopener" target="_blank">Códigos de plantilla</a> · <a href="https://www.nfl.com/injuries/" rel="noopener" target="_blank">Reporte oficial NFL</a>. Verifica lista oficial de inactivos antes de confirmar disponibilidad.</p></div>
 <div class="field"><label for="modelAvailability">Disponibilidad del jugador (verificada manualmente)</label><select id="modelAvailability">
@@ -549,7 +549,7 @@ function profileMatch(){
  const prev=dataset.records.filter(r=>injuryName(r.player)===injuryName(player)&&Number(r.season)===season);
  const ids=[...new Set(prev.map(r=>String(r.player_id||'')).filter(Boolean))];
  let roster=null,report=null;
- if(rosterData?.ok&&Number(rosterData.season)===season){
+ if(rosterData?.ok===true&&rosterData.usable_for_target_week===true&&rosterData.protocol==='4.23.2-scheduled-coverage'&&rosterData.week===rosterData.target_week&&Number(rosterData.season)===season&&Array.isArray(rosterData.records)){
   const pool=rosterData.records.filter(r=>ids.length===1?String(r.gsis_id)===ids[0]:injuryName(r.name)===injuryName(player));
   if(ids.length<=1)roster=uniqueRecord(pool);
  }
@@ -560,7 +560,7 @@ function profileMatch(){
  return {player,season,roster,report};
 }
 function rosterCode(r){return String(r?.status||'').trim().toUpperCase();}
-function currentRoster(r){return !!r&&recentStamp(rosterData?.fetched_at)&&recentStamp(rosterData?.source_modified,24*8)&&Number(rosterData.week)>=Number($('cutoff').value)-1;}
+function currentRoster(r){return !!r&&rosterData?.ok===true&&rosterData.usable_for_target_week===true&&rosterData.week===rosterData.target_week&&recentStamp(rosterData.fetched_at)&&recentStamp(rosterData.source_modified,24*8)&&Number(rosterData.week)===Number($('cutoff').value);}
 function currentReport(r){return !!r&&recentStamp(injuryData?.fetched_at)&&recentStamp(r.date,72);}
 function availabilityBlock(){const {roster:r,report:p}=profileMatch();return (currentRoster(r)&&reservedCodes.has(rosterCode(r)))||(currentReport(p)&&/^(out|inactive|ir|injured reserve|pup|suspended|doubtful)$/.test(injuryKey(p.status)));}
 function photoUrl(r,p){const id=String(r?.espn_id||p?.id||'');if(/^\d+$/.test(id))return 'https://a.espncdn.com/i/headshots/nfl/players/full/'+id+'.png';try{const u=new URL(r?.headshot||'');if(u.protocol==='https:'&&['static.www.nfl.com','www.nfl.com','a.espncdn.com','a2.espncdn.com','a3.espncdn.com','a4.espncdn.com','images.nfl.com','static.nfl.com'].includes(u.hostname))return u.href;}catch(e){}return '';}
@@ -569,7 +569,7 @@ function renderInjury(){
  const el=$('injuryOutput');if(!el)return;const {player,roster:r,report:p}=profileMatch();
  if(!player){el.className='status warn';el.textContent='Selecciona un jugador.';return;}
  const rc=rosterCode(r),rFresh=currentRoster(r),pFresh=currentReport(p),blocked=availabilityBlock();
- const active=(rFresh&&rc==='ACT'||pFresh&&['active','available','healthy'].includes(injuryKey(p?.status)))&&!blocked&&(!r||!reservedCodes.has(rc));
+ const active=rFresh&&rc==='ACT'&&!blocked;
  el.className='status '+(blocked?'error':active?'':'warn');
  const team=r?.team||p?.team||'',pos=r?.position||p?.position||'',photo=photoUrl(r,p),logo=logoUrl(team);
  let html='<div class="player-profile"><div class="player-photo"><span aria-hidden="true">👤</span>'+(photo?'<img alt="" src="'+esc(photo)+'">':'')+'</div><div class="identity"><b>'+esc(r?.name||p?.name||player)+'</b><div class="subtle">'+esc([pos,team||p?.team_name].filter(Boolean).join(' · ')||'Equipo/posición sin verificar')+'</div></div>'+(logo?'<img class="team-logo" alt="" src="'+esc(logo)+'">':'')+'</div>';
@@ -636,8 +636,9 @@ function renderSmartMatch(auto=false){
  const el=$('smartMatchOutput'),{player,season,roster}=profileMatch();
  if(!scheduleData?.ok||!recentStamp(scheduleData.fetched_at,48)||Number(scheduleData.season)!==season){matchStatus('Calendario no disponible, desactualizado o de otra temporada. Conserva la selección manual.');return;}
  if(!roster||!recentStamp(rosterData?.fetched_at,48)||!recentStamp(rosterData?.source_modified,24*8)){matchStatus('No hay equipo de plantilla reciente e inequívoco para este jugador. Selecciona rival manualmente.');return;}
- const team=String(roster.team||'').toUpperCase(); const game=findNextGame(scheduleData.records,team,Date.now());
+ const team=matchupTeam(roster.team); const game=findNextGame(scheduleData.records,team,Date.now());
  if(!game){matchStatus('No se encontró un próximo partido REG con hora confirmada en el calendario descargado. Puede ser descanso, fin de temporada o un horario pendiente.');return;}
+ if(Number(game.week)!==Number(rosterData.week)||rosterData.usable_for_target_week!==true){matchStatus('La plantilla no corresponde a la semana del próximo partido. Selecciona rival manualmente y verifica disponibilidad.');return;}
  smartGame=game;smartTeam=team;
  const opp=game.home===team?game.away:game.home;
  const loc=game.location==='Neutral'?'Sede neutral':game.home===team?'Local':'Visitante';
@@ -649,7 +650,7 @@ function renderSmartMatch(auto=false){
 }
 function applySmartMatch(){
  const g=smartGame,t=smartTeam;if(!g||!t||Date.parse(g.kickoff)<=Date.now()){$('matchApplied').textContent='Partido no disponible; actualiza calendario.';return;}
- const {roster,season}=profileMatch();if(String(roster?.team||'').toUpperCase()!==t||Number(scheduleData?.season)!==season)return;
+ const {roster,season}=profileMatch();if(matchupTeam(roster?.team)!==t||Number(scheduleData?.season)!==season||rosterData?.usable_for_target_week!==true||Number(rosterData.week)!==Number(g.week)||!recentStamp(rosterData.fetched_at,48)||!recentStamp(rosterData.source_modified,24*8))return;
  const opp=g.home===t?g.away:g.home;
  if(!Array.from($('modelOpp').options).some(o=>o.value===opp)){matchStatus('Abreviatura del rival no reconocida; selecciona manualmente.');return;}
  $('cutoff').value=String(g.week);$('modelOpp').value=opp;
@@ -1860,7 +1861,7 @@ const e422eKey='boru.nfl.recovery422E1.samplesC.v1';
 async function e422eRank(cases,active){return (await Promise.all(cases.map(async c=>({...c,rank:await e415Hash([active.rules.protocol,active.plan.sha256,c.week,c.gi,c.key])})))).sort((a,b)=>a.rank<b.rank?-1:a.rank>b.rank?1:a.key<b.key?-1:a.key>b.key?1:0);}
 async function e422eLoad(active){const raw=localStorage.getItem(e422eKey),list=raw===null?[]:JSON.parse(raw);if(!Array.isArray(list)||list.length>6||new Set(list.map(x=>x.week)).size!==list.length)throw Error('Muestras R1 incompatibles');for(const x of list){const {sha256,...body}=x;if(!e415Hex(sha256)||await e415Hash(body)!==sha256||x.kind!=='boru-recovery-sample-4.22-E1'||x.protocolHash!==active.sha256||x.planHash!==active.plan.sha256||!Number.isInteger(x.week)||x.week<13||x.week>18||!e41Date(x.created)||!e41Date(x.firstKickoff)||Date.parse(x.created)<Date.parse(active.activated)||Date.parse(x.created)>=Date.parse(x.firstKickoff)||!Array.isArray(x.groups)||x.groups.length!==5)throw Error('Huella o estructura de muestra R1 inválida');const seen=new Set();for(let gi=0;gi<5;gi++){const g=x.groups[gi];if(g.gi!==gi||!Array.isArray(g.eligible)||!Array.isArray(g.selected)||!Array.isArray(g.excluded))throw Error('Grupo R1 inválido');const ranked=await e422eRank(g.eligible,active);if(!e422dSame(ranked,g.eligible)||!e422dSame(g.selected,ranked.slice(0,10).map(c=>c.key)))throw Error('Orden R1 incompatible');for(const c of ranked){if(c.gi!==gi||c.week!==x.week||c.year!==2026||c.position!==massGroups[gi][0]||c.market!==massGroups[gi][1]||!/^00-\d{7}$/.test(c.id)||!e41Teams.has(c.team)||!e41Teams.has(c.opp)||c.team===c.opp||!e41Date(c.kickoff)||Date.parse(c.kickoff)<Date.parse(x.firstKickoff)||c.key!==[c.id,c.game,c.market].join('|')||seen.has(c.key))throw Error('Caso R1 incompatible');seen.add(c.key);}}}return list;}
 function e422eDeadline(s,week,active,now=Date.now()){const clubs=e416Week(s,week,now),first=new Date(Math.min(...[...clubs.values()].map(c=>Date.parse(c.g.kickoff)),...(week===13?[Date.parse(active.firstKickoff),Date.parse(active.plan.parent.firstKickoff)]:[]))).toISOString();if(now>=Date.parse(first)||now<Date.parse(active.activated))throw Error('Ventana R1 cerrada o reloj anterior a activación');return {clubs,first};}
-async function e422eReadiness(active,week){const schedule=await e415Schedule(),{clubs,first}=e422eDeadline(schedule,week,active),roster=e416Roster(await e40Read('rosters.json'),week);return {schedule,clubs,first,roster};}
+async function e422eReadiness(active,week){const schedule=await e415Schedule(),{clubs,first}=e422eDeadline(schedule,week,active),roster=roster424RequireCurrent(await e40Read('rosters.json'),schedule,week,clubs);return {schedule,clubs,first,roster};}
 async function e422eGenerate(active,week,el){if(!navigator.locks?.request)throw Error('Web Locks requerido');return navigator.locks.request(e422dKey,()=>navigator.locks.request(e415Key,()=>navigator.locks.request(e422eKey,async()=>{const before=localStorage.getItem(e422eKey),activeRaw=localStorage.getItem(e422dKey),ab=JSON.stringify([...e419Raw(),localStorage.getItem(e40Key)]);const verified=await e422dLoad();if(!verified||verified.sha256!==active.sha256)throw Error('Activación cambió');const list=await e422eLoad(verified);if(list.some(x=>x.week===week))throw Error('Muestra ya fijada; no se repite');const {schedule,clubs,first,roster}=await e422eReadiness(verified,week),{d,s,contexts,stats_hash}=await e415Sources(el);if(!e40DataOK(d)||d.records.some(r=>Number(r.season)===2026&&Number(r.week)>=week))throw Error('Datos objetivo o posteriores presentes; muestra bloqueada');const prior=d.records.filter(r=>Number(r.season)===2026&&Number(r.week)<week),groups=[];for(const gi of verified.rules.groups){el.textContent='Evaluando elegibilidad R1 · '+massGroups[gi][3];await new Promise(r=>setTimeout(r,15));const {candidates,excluded}=e416Candidates(roster,clubs,gi,week),markers=candidates.map(c=>({player_id:c.id,player:c.player,position:c.position,team:c.team,opponent:c.opp,season:2026,week,[c.market]:0}));const {out}=val39Rows([...prior,...markers],s.records,contexts.filter(c=>Number(c.season)===2026),gi,week+1),eligibleIds=new Set(out.filter(r=>r.y===2026&&r.w===week).map(r=>r.id));const eligible=candidates.filter(c=>eligibleIds.has(c.id));for(const c of candidates)if(!eligibleIds.has(c.id))excluded.push({id:c.id,player:c.player,reason:'Historial común insuficiente'});const ranked=await e422eRank(eligible,verified);groups.push({gi,eligible:ranked,selected:ranked.slice(0,10).map(c=>c.key),excluded:excluded.sort((a,b)=>a.id.localeCompare(b.id))});}const latest=await e422eReadiness(verified,week);if(first!==latest.first||e417Sig(schedule,week)!==e417Sig(latest.schedule,week)||!e422dSame(roster.records,latest.roster.records))throw Error('Calendario o plantilla cambiaron durante la consulta');const created=new Date().toISOString();e422eDeadline(latest.schedule,week,verified,Date.parse(created));const body={kind:'boru-recovery-sample-4.22-E1',protocolHash:verified.sha256,planHash:verified.plan.sha256,week,created,firstKickoff:first,rosterHash:await e415Hash(roster),scheduleHash:await e415Hash(schedule),stats_hash,snapStamp:s.fetched_at||null,contextStamps:contexts.map(c=>[c.season,c.stamp||null]),groups};const sample={...body,sha256:await e415Hash(body)};e422eDeadline(latest.schedule,week,verified);if(localStorage.getItem(e422eKey)!==before||localStorage.getItem(e422dKey)!==activeRaw||JSON.stringify([...e419Raw(),localStorage.getItem(e40Key)])!==ab)throw Error('Estado local cambió');const serialized=JSON.stringify([...list,sample]);localStorage.setItem(e422eKey,serialized);if(localStorage.getItem(e422eKey)!==serialized)throw Error('No se confirmó escritura de muestra');return sample;})));}
 (()=>{const el=$('e422eOut'),week=$('e422eWeek'),check=$('e422eCheck'),fix=$('e422eFix'),exp=$('e422eExport');let busy=false;function show(x){el.className='status';el.innerHTML='<b>Muestra R1 S'+x.week+' · fijada localmente</b><p>'+esc(x.created)+' · '+esc(x.sha256)+'</p>'+ctxTable(['Grupo','Elegibles','Seleccionados','Excluidos'],x.groups.map(g=>[massGroups[g.gi][3],g.eligible.length,g.selected.length,g.excluded.length]))+'<p>Sin reemplazos; TE excluido. No se registraron predicciones. Exporta respaldo.</p>';for(const g of x.groups){el.innerHTML+='<details><summary>'+esc(massGroups[g.gi][3])+' · casos</summary>'+ctxTable(['Jugador','Equipo','Rival'],g.eligible.slice(0,10).map(c=>[c.player,c.team,c.opp]))+'</details>';}}async function action(fn){if(busy)return;busy=true;for(const b of [week,check,fix,exp])b.disabled=true;try{const active=await e422dLoad();if(!active)throw Error('Activa R1 primero');const w=Number(week.value),list=await e422eLoad(active);await fn(active,w,list);}catch(e){el.className='status warn';el.textContent='R1 · '+e.message;}finally{busy=false;for(const b of [week,check,fix,exp])b.disabled=false;}}check.addEventListener('click',()=>action(async(a,w,list)=>{const x=list.find(x=>x.week===w);if(x)return show(x);el.textContent='Verificando calendario y plantilla…';const ready=await e422eReadiness(a,w);await e415Sources(el);el.className='status';el.textContent='S'+w+' · calendario, plantilla y fuentes verificadas. Primer partido: '+ready.first+'. Sin muestra fijada. La elegibilidad se calculará al fijar.';}));fix.addEventListener('click',()=>action(async(a,w,list)=>{if(list.some(x=>x.week===w))return show(list.find(x=>x.week===w));if(!confirm('¿Fijar muestra R1 de S'+w+' con hasta 10 casos por grupo, sin repetir ni reemplazar? No se generan predicciones.'))return;show(await e422eGenerate(a,w,el));}));exp.addEventListener('click',()=>action(async(a,w,list)=>{if(!list.length)throw Error('Aún no hay muestras R1');const payload={kind:'boru-recovery-samples-4.22-E1',protocolHash:a.sha256,samples:list},file={...payload,sha256:await e415Hash(payload)},url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='boru-muestras-R1-4.22-E1.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}));week.addEventListener('change',()=>{el.className='status warn';el.textContent='Consulta la semana seleccionada; no se ha generado una muestra.';});})();
 
@@ -1935,6 +1936,54 @@ async function e422gRun(){
  }catch(e){el.textContent='R1 · No se pudo cotejar: '+e.message+' · Consulta de solo lectura.';el.className='status warn';}finally{btn.disabled=false;}
 }
 $('e422gRun').addEventListener('click',e422gRun);$('e422eWeek').addEventListener('change',()=>{const el=$('e422gOut');el.textContent='Semana cambiada; consulta la evaluación R1.';el.className='status warn';});
+
+</script>
+<script>
+
+// 4.24 — independent roster coverage; read-only presentation and R1 source gate.
+function roster424Calendar(doc,season){
+ if(doc?.ok!==true||doc.season!==season||!recentStamp(doc.fetched_at,48)||!Array.isArray(doc.records)||doc.records.length!==272)throw Error('Calendario completo y reciente no verificable');
+ const weeks=new Map(),ids=new Set(),totals=new Map();
+ for(const g of doc.records){const w=g.week,h=matchupTeam(g.home),a=matchupTeam(g.away);if(!Number.isInteger(w)||w<1||w>18||!e41Teams.has(h)||!e41Teams.has(a)||h===a||typeof g.id!=='string'||!g.id||ids.has(g.id)||typeof g.played!=='boolean')throw Error('Calendario inconsistente');
+  ids.add(g.id);if(!weeks.has(w))weeks.set(w,new Set());const t=weeks.get(w);if(t.has(h)||t.has(a))throw Error('Equipo repetido en calendario semanal');t.add(h);t.add(a);for(const c of [h,a])totals.set(c,(totals.get(c)||0)+1);
+ }
+ if(weeks.size!==18||totals.size!==32||[...totals.values()].some(n=>n!==17))throw Error('Calendario sin 18 semanas y 17 partidos por equipo');
+ const pending=doc.records.filter(g=>!g.played);return {weeks,target:pending.length?Math.min(...pending.map(g=>g.week)):null};
+}
+function roster424EqualTeams(arr,set){return Array.isArray(arr)&&arr.length===set.size&&new Set(arr).size===set.size&&arr.every(t=>set.has(t));}
+function roster424Coverage(r,cal){
+ if(r?.protocol!=='4.23.2-scheduled-coverage'||r.ok!==true||!Number.isInteger(r.week)||!Array.isArray(r.records)||r.records.length<500)throw Error('Plantilla semanal no validada');
+ const expected=cal.weeks.get(r.week);if(!expected)throw Error('Semana sin calendario');
+ const observed=new Set(),keys=new Set();
+ for(const x of r.records){const t=matchupTeam(x?.team);if(!e41Teams.has(t)||typeof x.gsis_id!=='string'||!x.gsis_id.trim()||typeof x.name!=='string'||!x.name.trim()||typeof x.status!=='string'||!x.status.trim())throw Error('Registro de plantilla inválido');const key=x.gsis_id+'|'+t;if(keys.has(key))throw Error('Registro de plantilla duplicado');keys.add(key);observed.add(t);}
+ const bye=new Set([...e41Teams].filter(t=>!expected.has(t))),missing=new Set([...expected].filter(t=>!observed.has(t))),missingBye=new Set([...bye].filter(t=>!observed.has(t))),c=r.coverage;
+ if(!c||c.ok!==true||missing.size||c.scheduled_expected!==expected.size||c.scheduled_covered!==expected.size||!roster424EqualTeams(c.scheduled_teams,expected)||!roster424EqualTeams(c.bye_teams,bye)||!roster424EqualTeams(c.missing_scheduled_teams,missing)||!roster424EqualTeams(c.missing_bye_teams,missingBye))throw Error('Cobertura de equipos programados incompleta o inconsistente');
+ return {expected,bye,observed};
+}
+function roster424RequireCurrent(r,schedule,week,clubs){
+ if(r?.ok!==true||r.usable_for_target_week!==true||r.weekly_snapshot_ok!==true||r.week!==week||r.target_week!==week||r.season!==schedule?.season||!recentStamp(r.fetched_at,48)||!recentStamp(r.source_modified,24*8))throw Error('Plantilla actual S'+week+' aún no verificable (fuente S'+(r?.week??'—')+'). No se usa histórico ni respaldo.');
+ const cal=roster424Calendar(schedule,r.season),coverage=roster424Coverage(r,cal);
+ if(cal.target!==week||!clubs||!roster424EqualTeams([...clubs.keys()],coverage.expected))throw Error('Semana objetivo o equipos del calendario no coinciden');
+ return r;
+}
+let roster424Request=0;
+async function roster424Refresh(){
+ const id=++roster424Request,els=[$('roster424Home'),$('roster424Model')],button=$('roster424Refresh');button.disabled=true;for(const el of els){el.className='status warn';el.textContent='Consultando calendario y plantillas…';}
+ try{
+  const [r,weekly,sch]=await Promise.all([e40Read('rosters.json'),e40Read('rosters_weekly_active.json'),e40Read('schedule.json')]);if(id!==roster424Request)return;
+  const cal=roster424Calendar(sch,weekly.season);if(r.protocol!==weekly.protocol||r.season!==weekly.season||r.week!==weekly.week||r.target_week!==weekly.target_week||r.fetched_at!==weekly.fetched_at||weekly.target_week!==cal.target)throw Error('Publicaciones no coinciden; actualiza de nuevo');
+  const cover=roster424Coverage(weekly,cal),fresh=recentStamp(weekly.fetched_at,48)&&recentStamp(weekly.source_modified,24*8);
+  let usable=false;try{const clubs=new Map([...cal.weeks.get(cal.target)||[]].map(t=>[t,true]));roster424RequireCurrent(r,sch,cal.target,clubs);usable=weekly.usable_for_target_week===true&&fresh&&JSON.stringify(r.records)===JSON.stringify(weekly.records);}catch(e){}
+  const text='Temporada '+weekly.season+' · Plantilla S'+weekly.week+' · Objetivo S'+(cal.target??'—')+' · '+cover.expected.size+'/'+cover.expected.size+' equipos programados · '+weekly.records.length.toLocaleString('es-MX')+' registros. Descansos: '+([...cover.bye].sort().join(', ')||'ninguno')+'. Respaldo de 32 equipos: '+(r.last_valid_available===true?'S'+r.last_valid_week:'no disponible')+'. Descarga: '+injuryDate(weekly.fetched_at)+'. Archivo: '+injuryDate(weekly.source_modified)+'. '+(usable?'Plantilla semanal vigente según controles; ACT no confirma participación.':'Histórico válido; disponibilidad actual no verificada. '+(!fresh?'Fechas fuera de vigencia. ':''))+' No se usa el respaldo para certificar disponibilidad.';
+  for(const el of els){el.className=usable?'status':'status warn';el.textContent=text;}
+ }catch(e){if(id!==roster424Request)return;for(const el of els){el.className='status warn';el.textContent='Plantillas: '+e.message+'. No se certifica disponibilidad actual.';}}
+ finally{if(id===roster424Request)button.disabled=false;}
+}
+$('roster424Refresh').addEventListener('click',roster424Refresh);
+$('reloadInjuries').addEventListener('click',roster424Refresh);
+$('reloadData').addEventListener('click',roster424Refresh);
+document.querySelector('[data-tab="modelo"]').addEventListener('click',roster424Refresh);
+roster424Refresh();
 
 </script>
 </body></html>
