@@ -147,7 +147,7 @@ jobs:
           pathlib.Path('data').mkdir(exist_ok=True)
           pathlib.Path('data/schedule.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
           PY
-      - name: Descargar plantillas NFL y estados de reserva (nflverse) - 4.23.1
+      - name: Descargar plantillas NFL y estados de reserva (nflverse) - 4.23.2
         id: rosters423
         env:
           GH_TOKEN: ${{ github.token }}
@@ -161,7 +161,7 @@ jobs:
           root.mkdir(exist_ok=True)
           teams = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
           aliases = {'LAR':'LA','JAC':'JAX','WSH':'WAS','OAK':'LV','SD':'LAC','STL':'LA'}
-          protocol = '4.23-roster-coverage'
+          protocol = '4.23.2-scheduled-coverage'
           artifact = f'boru-rosters-valid-4.23-{season}'
           result = {'source':'nflverse - plantillas semanales','season':season,'fetched_at':now.isoformat(),'source_modified':None,'week':None,'ok':False,'records':[]}
           audit = {'protocol':protocol,'season':season,'checked_at':now.isoformat(),'weeks':{},'latest_source_week':None,'last_stats_week':None,'backup_status':'none','error':None}
@@ -194,6 +194,12 @@ jobs:
               if set(active)!=set(range(1,19)) or set(totals)!=teams or any(n!=17 for n in totals.values()):
                   raise ValueError('Calendario sin 17 partidos por equipo y 18 semanas')
               return active
+          def target_week(doc):
+              # A roster for the last finished week is not proof of availability for the next slate.
+              games=doc['records']
+              if any(type(g.get('played')) is not bool for g in games):
+                  raise ValueError('Estado de partidos no verificable')
+              return min((g['week'] for g in games if not g['played']),default=None)
           def classify_week(records, expected):
               counts=Counter(r['team'] for r in records)
               observed=set(counts); bye=teams-expected
@@ -202,6 +208,19 @@ jobs:
                       'missing_scheduled_teams':sorted(absent_active),'missing_bye_teams':sorted(missing & bye),
                       'scheduled_covered':len(expected & observed),'scheduled_expected':len(expected),
                       'ok':bool(expected) and len(records)>=500 and not absent_active}
+          def weekly_gate(latest, stats_week, previous, detail, conflicts):
+              if not detail or not detail.get('ok'):
+                  return 'Cobertura de equipos programados insuficiente'
+              if conflicts:
+                  return 'Conflictos de identidad en la semana'
+              if stats_week is None or latest<stats_week or (previous and latest<previous['week']):
+                  return 'Semana de fuente no verificable o atrasada'
+              return None
+          def current_gate(weekly_ok, latest, target):
+              if not weekly_ok: return 'Plantilla semanal no validada'
+              if target is None: return 'Sin semana objetivo REG verificable'
+              if latest != target: return f'Plantilla semana {latest}; semana objetivo {target}; no utilizar como disponibilidad actual'
+              return None
           def snapshot(records,w):
               return {**result,'ok':True,'week':w,'records':records}
           def read_backup():
@@ -279,10 +298,12 @@ jobs:
           def main():
               previous = None
               snapshots = {}
-              active={}; weekly={}
+              active={}; weekly={}; target=None
               try:
-                  active=schedule_coverage(json.loads((root/'schedule.json').read_text(encoding='utf-8')))
-                  audit['schedule_validation']={'ok':True,'games':272}
+                  schedule_doc=json.loads((root/'schedule.json').read_text(encoding='utf-8'))
+                  active=schedule_coverage(schedule_doc)
+                  target=target_week(schedule_doc)
+                  audit['schedule_validation']={'ok':True,'games':272,'target_week':target}
               except Exception as exc:
                   audit['schedule_validation']={'ok':False,'error':str(exc)}
                   print(f'::warning::4.23.1 Calendario para plantillas: {type(exc).__name__}: {exc}')
@@ -313,48 +334,47 @@ jobs:
                   audit['latest_source_week'] = latest
                   if latest is None: raise ValueError('Sin semanas REG interpretables')
                   result['week'] = latest
-                  if latest not in snapshots: raise ValueError('Cobertura de plantillas insuficiente en semana mas reciente')
-                  if audit['last_stats_week'] is not None and latest<audit['last_stats_week']:
-                      raise ValueError('Plantillas atrasadas respecto de estadisticas semanales')
-                  if previous and latest<previous['week']: raise ValueError('Retroceso respecto al respaldo previo')
-                  result.update(snapshots[latest])
-                  print(f'Plantillas: semana {latest}, {len(result["records"])} jugadores, 32 equipos')
+                  # Acceptance is evaluated below against the verified schedule and target week.
               except Exception as exc:
                   audit['error'] = f'{type(exc).__name__}: {exc}'
                   print('::warning::Plantillas no disponibles: '+audit['error'])
-              # Keep the newest independently valid snapshot; do not expose stale data as current.
+              # Keep the all-32-team backup contract unchanged and separate from the weekly slate.
               best = snapshots[max(snapshots)] if snapshots else None
-              # An old-week download is not evidence that the historical snapshot changed today.
-              if previous and (best is None or previous['week']>=best['week']) and not result['ok']:
+              if previous and (best is None or previous['week']>=best['week']):
                   best = previous
-              if result['ok']:
-                  best = result.copy()
-              result['protocol']=protocol
-              result['last_valid_week']=best['week'] if best else None
-              result['last_valid_available']=best is not None
-              result['error']=audit['error']
-              audit['current_ok']=result['ok']
-              audit['last_valid_week']=result['last_valid_week']
-              audit['last_valid_fetched_at']=best.get('fetched_at') if best else None
               def write(path,doc):
                   path.write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False),encoding='utf-8')
-              # Separate diagnostic feed: never replace the legacy all-32-team contract or combine weeks.
               latest=audit['latest_source_week']; stats_week=audit['last_stats_week']
-              slate={'protocol':'4.23.1-scheduled-coverage-shadow','source':result['source'],'season':season,
+              slate={'protocol':'4.23.2-scheduled-coverage','source':result['source'],'season':season,
                      'week':latest,'fetched_at':result['fetched_at'],'source_modified':result['source_modified'],
-                     'last_stats_week':stats_week,'ok':False,'records':[],'coverage':None,'error':None}
-              if latest in weekly:
+                     'last_stats_week':stats_week,'target_week':target,'ok':False,'records':[],'coverage':None,
+                     'usable_for_target_week':False,'error':None}
+              if audit['error'] is not None:
+                  slate['error']=audit['error']
+              elif latest in weekly:
                   detail,records=weekly[latest]; slate['coverage']=detail
-                  if not detail['ok']:
-                      slate['error']='Cobertura de equipos programados insuficiente'
-                  elif stats_week is None or latest<stats_week or (previous and latest<previous['week']):
-                      slate['error']='Semana de fuente no verificable o atrasada'
-                  else:
+                  slate['error']=weekly_gate(latest,stats_week,previous,detail,audit['weeks'][str(latest)]['conflicting_keys'])
+                  if slate['error'] is None:
                       slate.update(ok=True,records=records)
               else:
                   slate['error']='Sin cruce verificable entre plantillas y calendario'
+              current_error=current_gate(slate['ok'],latest,target)
+              slate['usable_for_target_week']=current_error is None
+              slate['target_error']=current_error
+              # Preserve the legacy feed shape. Only publish a current slate if it matches the target week.
+              result.update(protocol=protocol,week=latest,target_week=target,coverage=slate['coverage'],
+                            weekly_snapshot_ok=slate['ok'],usable_for_target_week=slate['usable_for_target_week'],
+                            last_valid_week=best['week'] if best else None,last_valid_available=best is not None,
+                            error=slate['error'] or current_error)
+              if slate['usable_for_target_week']:
+                  result.update(ok=True,records=slate['records'])
+              audit.update(error=result['error'],current_ok=result['ok'],weekly_snapshot_ok=slate['ok'],
+                           target_week=target,last_valid_week=result['last_valid_week'],
+                           last_valid_fetched_at=best.get('fetched_at') if best else None)
               write(root/'rosters_weekly_active.json',slate)
-              print(f'4.23.1 Plantillas semanales (diagnostico): ok={slate["ok"]}; semana={latest}; registros={len(slate["records"])}; error={slate["error"]}')
+              print(f'4.23.2 Plantilla semanal: ok={slate["ok"]}; semana={latest}; registros={len(slate["records"])}; error={slate["error"]}')
+              print(f'4.23.2 Semana objetivo: {target}; fuente={latest}; utilizable={slate["usable_for_target_week"]}; error={current_error}')
+              if current_error: print('::warning::4.23.2 Plantilla actual: '+current_error)
               write(root/'rosters.json',result)
               write(root/'rosters_audit.json',audit)
               backup_path = root/'rosters_last_valid.json'
@@ -369,7 +389,7 @@ jobs:
                   write(dest/'rosters_last_valid.json',best)
                   with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
                       f.write(f'backup_ready=true\nartifact_name={artifact}\n')
-              print(f'4.23 Plantillas resultado: ok={result["ok"]}; semana_fuente={audit["latest_source_week"]}; semana_stats={audit["last_stats_week"]}; respaldo_semana={result["last_valid_week"]}; respaldo_estado={audit["backup_status"]}')
+              print(f'4.23.2 Plantillas resultado: ok={result["ok"]}; semana_fuente={audit["latest_source_week"]}; semana_stats={audit["last_stats_week"]}; respaldo_semana={result["last_valid_week"]}; respaldo_estado={audit["backup_status"]}')
           if __name__=='__main__':
               main()
           PY
