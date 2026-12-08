@@ -115,7 +115,39 @@ jobs:
           pathlib.Path('data').mkdir(exist_ok=True)
           pathlib.Path('data/injuries.json').write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
           PY
-      - name: Descargar plantillas NFL y estados de reserva (nflverse) - 4.23
+      - name: Descargar calendario NFL (nflverse)
+        run: |
+          python3 - <<'PY'
+          import csv, datetime, io, json, pathlib, urllib.request
+          from zoneinfo import ZoneInfo
+          now = datetime.datetime.now(datetime.timezone.utc)
+          season = now.year if now.month >= 3 else now.year - 1
+          url = 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv'
+          result = {'source':'nflverse - calendario','fetched_at':now.isoformat(),'season':season,'ok':False,'records':[]}
+          try:
+              req = urllib.request.Request(url, headers={'User-Agent':'BORU-NFL/1.0'})
+              with urllib.request.urlopen(req, timeout=45) as response:
+                  rows = csv.DictReader(io.StringIO(response.read().decode('utf-8-sig')))
+                  records = []
+                  for r in rows:
+                      if r.get('season') != str(season) or r.get('game_type') != 'REG': continue
+                      if not r.get('game_id') or not r.get('home_team') or not r.get('away_team'): continue
+                      kickoff = None
+                      try:
+                          local = datetime.datetime.fromisoformat(r['gameday']+'T'+r['gametime'])
+                          kickoff = local.replace(tzinfo=ZoneInfo('America/New_York')).astimezone(datetime.timezone.utc).isoformat()
+                      except (ValueError, KeyError, TypeError): pass
+                      records.append({'id':r['game_id'],'week':int(r['week']),'date':r.get('gameday'),'kickoff':kickoff,'home':r['home_team'],'away':r['away_team'],'location':r.get('location'),'stadium':r.get('stadium'),'roof':r.get('roof'),'played':bool(r.get('home_score') not in ('',None,'NA') and r.get('away_score') not in ('',None,'NA'))})
+              teams = {g[k] for g in records for k in ('home','away')}
+              if len(teams)!=32 or len(records)<250: raise ValueError('Cobertura de calendario insuficiente')
+              result.update(ok=True,records=records)
+              print(f'Calendario: {len(records)} partidos REG, {len(teams)} equipos, temporada {season}')
+          except Exception as exc:
+              print(f'::warning::Calendario no disponible: {type(exc).__name__}: {exc}')
+          pathlib.Path('data').mkdir(exist_ok=True)
+          pathlib.Path('data/schedule.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+          PY
+      - name: Descargar plantillas NFL y estados de reserva (nflverse) - 4.23.1
         id: rosters423
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,6 +178,30 @@ jobs:
                       and all(isinstance(r,dict) and r.get('team') in teams and clean(r.get('gsis_id')) and clean(r.get('name')) and clean(r.get('status')) for r in records)
                       and {r['team'] for r in records} == teams
                       and len({(r['gsis_id'],r['team']) for r in records})==len(records))
+          def schedule_coverage(doc):
+              # Independently verify the full regular-season schedule before inferring bye weeks.
+              if doc.get('ok') is not True or doc.get('season')!=season:
+                  raise ValueError('Calendario no disponible para la temporada')
+              games=doc.get('records')
+              if not isinstance(games,list) or len(games)!=272:
+                  raise ValueError('Calendario sin 272 partidos REG')
+              active=defaultdict(set); totals=Counter(); ids=set()
+              for g in games:
+                  w=g.get('week'); h=team(g.get('home')); a=team(g.get('away')); gid=g.get('id')
+                  if type(w) is not int or not 1<=w<=18 or h not in teams or a not in teams or h==a or not gid or gid in ids or h in active[w] or a in active[w]:
+                      raise ValueError('Partido duplicado o calendario inconsistente')
+                  ids.add(gid); active[w].update((h,a)); totals.update((h,a))
+              if set(active)!=set(range(1,19)) or set(totals)!=teams or any(n!=17 for n in totals.values()):
+                  raise ValueError('Calendario sin 17 partidos por equipo y 18 semanas')
+              return active
+          def classify_week(records, expected):
+              counts=Counter(r['team'] for r in records)
+              observed=set(counts); bye=teams-expected
+              missing=teams-observed; absent_active=expected-observed
+              return {'scheduled_teams':sorted(expected),'bye_teams':sorted(bye),
+                      'missing_scheduled_teams':sorted(absent_active),'missing_bye_teams':sorted(missing & bye),
+                      'scheduled_covered':len(expected & observed),'scheduled_expected':len(expected),
+                      'ok':bool(expected) and len(records)>=500 and not absent_active}
           def snapshot(records,w):
               return {**result,'ok':True,'week':w,'records':records}
           def read_backup():
@@ -174,7 +230,7 @@ jobs:
                   except Exception as exc:
                       print(f'::warning::Respaldo plantillas {rid}: {type(exc).__name__}')
               return None
-          def inspect_rows(rows):
+          def inspect_rows(rows, active, weekly):
               grouped = defaultdict(dict)
               coverage = defaultdict(Counter)
               raw_teams = defaultdict(Counter)
@@ -213,11 +269,23 @@ jobs:
                   ok = valid_records(records)
                   audit['weeks'][str(w)] = {**{k:c[k] for k in ('raw_rows','invalid_team','missing_id','missing_status','missing_name','duplicate_rows')},'conflicting_keys':len(conflicting[w]),'records':len(records),'teams':len(counts),'missing_teams':missing,'raw_team_counts':dict(sorted(raw_teams[w].items())),'valid_team_counts':{t:counts[t] for t in sorted(teams)},'ok':ok}
                   print(f'4.23 Plantillas semana {w}: {len(records)} jugadores; {len(counts)}/32 equipos; faltan={",".join(missing) or "ninguno"}; filas={c["raw_rows"]}; sin ID={c["missing_id"]}; sin estado={c["missing_status"]}; sin nombre={c["missing_name"]}; conflictos={len(conflicting[w])}')
+                  if w in active:
+                      detail=classify_week(records,active[w])
+                      audit['weeks'][str(w)]['schedule_coverage']=detail
+                      print(f'4.23.1 Calendario vs plantillas semana {w}: activos={detail["scheduled_covered"]}/{detail["scheduled_expected"]}; descanso={",".join(detail["bye_teams"]) or "ninguno"}; faltan_activos={",".join(detail["missing_scheduled_teams"]) or "ninguno"}; faltan_descanso={",".join(detail["missing_bye_teams"]) or "ninguno"}; ok={detail["ok"]}')
+                      weekly[w]=(detail,records)
                   if ok: snapshots[w] = snapshot(records,w)
               return snapshots
           def main():
               previous = None
               snapshots = {}
+              active={}; weekly={}
+              try:
+                  active=schedule_coverage(json.loads((root/'schedule.json').read_text(encoding='utf-8')))
+                  audit['schedule_validation']={'ok':True,'games':272}
+              except Exception as exc:
+                  audit['schedule_validation']={'ok':False,'error':str(exc)}
+                  print(f'::warning::4.23.1 Calendario para plantillas: {type(exc).__name__}: {exc}')
               try:
                   stats = json.loads((root/'player_stats.json').read_text(encoding='utf-8'))
                   audit['last_stats_week'] = max((r['week'] for r in stats['records'] if r.get('season')==season and type(r.get('week')) is int and 1<=r['week']<=18),default=None)
@@ -240,7 +308,7 @@ jobs:
                   if not required.issubset(rows.fieldnames or []):
                       raise ValueError('Columnas ausentes: '+', '.join(sorted(required-set(rows.fieldnames or []))))
                   audit['columns'] = rows.fieldnames
-                  snapshots = inspect_rows(rows)
+                  snapshots = inspect_rows(rows, active, weekly)
                   latest = max((int(w) for w in audit['weeks']),default=None)
                   audit['latest_source_week'] = latest
                   if latest is None: raise ValueError('Sin semanas REG interpretables')
@@ -270,6 +338,23 @@ jobs:
               audit['last_valid_fetched_at']=best.get('fetched_at') if best else None
               def write(path,doc):
                   path.write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+              # Separate diagnostic feed: never replace the legacy all-32-team contract or combine weeks.
+              latest=audit['latest_source_week']; stats_week=audit['last_stats_week']
+              slate={'protocol':'4.23.1-scheduled-coverage-shadow','source':result['source'],'season':season,
+                     'week':latest,'fetched_at':result['fetched_at'],'source_modified':result['source_modified'],
+                     'last_stats_week':stats_week,'ok':False,'records':[],'coverage':None,'error':None}
+              if latest in weekly:
+                  detail,records=weekly[latest]; slate['coverage']=detail
+                  if not detail['ok']:
+                      slate['error']='Cobertura de equipos programados insuficiente'
+                  elif stats_week is None or latest<stats_week or (previous and latest<previous['week']):
+                      slate['error']='Semana de fuente no verificable o atrasada'
+                  else:
+                      slate.update(ok=True,records=records)
+              else:
+                  slate['error']='Sin cruce verificable entre plantillas y calendario'
+              write(root/'rosters_weekly_active.json',slate)
+              print(f'4.23.1 Plantillas semanales (diagnostico): ok={slate["ok"]}; semana={latest}; registros={len(slate["records"])}; error={slate["error"]}')
               write(root/'rosters.json',result)
               write(root/'rosters_audit.json',audit)
               backup_path = root/'rosters_last_valid.json'
@@ -298,38 +383,6 @@ jobs:
           retention-days: 90
           if-no-files-found: error
           overwrite: false
-      - name: Descargar calendario NFL (nflverse)
-        run: |
-          python3 - <<'PY'
-          import csv, datetime, io, json, pathlib, urllib.request
-          from zoneinfo import ZoneInfo
-          now = datetime.datetime.now(datetime.timezone.utc)
-          season = now.year if now.month >= 3 else now.year - 1
-          url = 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv'
-          result = {'source':'nflverse - calendario','fetched_at':now.isoformat(),'season':season,'ok':False,'records':[]}
-          try:
-              req = urllib.request.Request(url, headers={'User-Agent':'BORU-NFL/1.0'})
-              with urllib.request.urlopen(req, timeout=45) as response:
-                  rows = csv.DictReader(io.StringIO(response.read().decode('utf-8-sig')))
-                  records = []
-                  for r in rows:
-                      if r.get('season') != str(season) or r.get('game_type') != 'REG': continue
-                      if not r.get('game_id') or not r.get('home_team') or not r.get('away_team'): continue
-                      kickoff = None
-                      try:
-                          local = datetime.datetime.fromisoformat(r['gameday']+'T'+r['gametime'])
-                          kickoff = local.replace(tzinfo=ZoneInfo('America/New_York')).astimezone(datetime.timezone.utc).isoformat()
-                      except (ValueError, KeyError, TypeError): pass
-                      records.append({'id':r['game_id'],'week':int(r['week']),'date':r.get('gameday'),'kickoff':kickoff,'home':r['home_team'],'away':r['away_team'],'location':r.get('location'),'stadium':r.get('stadium'),'roof':r.get('roof'),'played':bool(r.get('home_score') not in ('',None,'NA') and r.get('away_score') not in ('',None,'NA'))})
-              teams = {g[k] for g in records for k in ('home','away')}
-              if len(teams)!=32 or len(records)<250: raise ValueError('Cobertura de calendario insuficiente')
-              result.update(ok=True,records=records)
-              print(f'Calendario: {len(records)} partidos REG, {len(teams)} equipos, temporada {season}')
-          except Exception as exc:
-              print(f'::warning::Calendario no disponible: {type(exc).__name__}: {exc}')
-          pathlib.Path('data').mkdir(exist_ok=True)
-          pathlib.Path('data/schedule.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
-          PY
       - name: Descargar clima historico NFL (nflverse)
         run: |
           python3 - <<'PY'
