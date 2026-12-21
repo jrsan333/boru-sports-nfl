@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/><meta content="#08121d" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/><meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/><meta content="BÖRÜ NFL" name="apple-mobile-web-app-title"/>
-<title>BÖRÜ NFL · Fase 4.24 — Roster Intelligence</title>
+<title>BÖRÜ NFL · Fase 4.25 — Semáforo de disponibilidad</title>
 <style>
 :root{color-scheme:dark;--bg:#080f19;--panel:#111e2d;--panel2:#152438;--line:#2b4253;--txt:#f1f8fa;--muted:#a8bbc8;--teal:#69ead1;--tealfade:#173b3a;--red:#ff9b99;--amber:#ffd392}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#143c4b 0,transparent 55%),var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
@@ -70,10 +70,10 @@ input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-widt
 </style></head>
 <body>
 <div class="shell">
-<header class="topbar"><div class="brand"><div class="brandlogo">B</div><div><small>SPORTS ANALYTICS</small><strong>BÖRÜ · NFL</strong><small style="display:block;letter-spacing:.04em;margin-top:3px">v4.24</small></div></div><span class="sync" id="sourceBadge">Datos de muestra</span></header>
+<header class="topbar"><div class="brand"><div class="brandlogo">B</div><div><small>SPORTS ANALYTICS</small><strong>BÖRÜ · NFL</strong><small style="display:block;letter-spacing:.04em;margin-top:3px">v4.25</small></div></div><span class="sync" id="sourceBadge">Datos de muestra</span></header>
 <nav aria-label="Secciones" class="nav"><button class="active" data-tab="inicio">Inicio</button><button data-tab="jugador">Jugadores</button><button data-tab="comparador">Comparar</button><button data-tab="modelo">Análisis</button><button data-tab="lab" type="button">Laboratorio</button></nav>
 <section class="page active" id="page-inicio">
-<div class="hero"><div class="eyebrow">NFL · Fase 4.24</div><h1>Tu análisis NFL</h1><p>Consulta estadísticas y estimaciones experimentales. Las pruebas prospectivas y controles técnicos están en Laboratorio.</p></div>
+<div class="hero"><div class="eyebrow">NFL · Fase 4.25</div><h1>Tu análisis NFL</h1><p>Consulta estadísticas y estimaciones experimentales. Las pruebas prospectivas y controles técnicos están en Laboratorio.</p></div>
 <div class="grid"><div class="card full"><h2>¿Qué quieres consultar?</h2><p class="subtle">Empieza por el jugador y el mercado; confirma el partido y la disponibilidad antes de interpretar una estimación.</p><div class="btns"><button class="btn primary" data-ui-target="jugador" type="button">1 · Buscar jugador</button><button class="btn secondary" data-ui-target="modelo" type="button">2 · Analizar partido</button><button class="btn secondary" data-ui-target="comparador" type="button">Comparar cuotas</button></div><div class="btns"><button class="btn secondary" data-ui-target="lab" type="button">Laboratorio · Pruebas semanales</button><button class="btn secondary" data-ui-target="lab:e420Run" type="button">Diagnóstico del sistema</button></div></div>
 <details class="ui-fold ui-home-fold"><summary>Caso de referencia histórico · Joe Burrow</summary><div class="card"><h2>Partido de referencia</h2><div class="pills"><span class="pill">CIN vs WAS</span><span class="pill">23 nov 2026</span><span class="pill demo">Corte previo: semana 12</span></div><h2 style="font-size:25px;margin:18px 0 6px">Joe Burrow</h2><p>Passing yards · Primera comparación de la app</p><div class="kpis" id="homeKpis" style="margin-top:16px"><div class="kpi"><span>Partidos</span><strong>—</strong></div><div class="kpi"><span>Media</span><strong>—</strong></div><div class="kpi"><span>Últimos 5</span><strong>—</strong></div></div><div class="btns"><button class="btn primary" data-go="jugador">Ver estadísticas</button><button class="btn secondary" data-go="comparador">Comparar cuotas</button></div></div></details>
 <div class="card"><h2>Estado de los datos</h2><p id="dataInfo">Cargando datos iniciales…</p><div class="status warn" id="dataStatus">El historial precargado es una muestra del análisis anterior. La actualización automática requiere publicar esta app.</div><div class="btns"><button class="btn secondary" id="reloadData">Buscar actualización</button></div><div class="install"><strong>📲 Convertir en app del iPhone</strong><p class="subtle">Cuando esté publicada en HTTPS: abre en Safari → Compartir → Agregar a pantalla de inicio.</p></div></div>
@@ -458,24 +458,24 @@ function runModel(){
  const player=$('player').value.trim(),market=$('market').value,season=Number($('season').value),cutoff=Number($('cutoff').value);
  const line=Number($('modelLine').value),opp=$('modelOpp').value.trim().toUpperCase(),avail=$('modelAvailability').value;
  const out=$('modelOutput'),back=$('backtestOutput');
+ const state=availabilityState425();
+ if(state.block){out.innerHTML='<div class="status '+state.tone+'">'+esc(state.label)+' · Proyección suspendida.</div>';back.innerHTML='';return;}
  if(dataset.seed_mode){out.innerHTML='<div class="status error">Solo hay datos de muestra. Primero carga estadísticas NFL reales.</div>';back.innerHTML='';return;}
  if(!player||!Number.isInteger(season)||!Number.isInteger(cutoff)||cutoff<2||cutoff>23||!$('modelLine').value.trim()||!Number.isFinite(line)||line<0){out.innerHTML='<div class="status warn">Revisa jugador, temporada, corte y línea.</div>';back.innerHTML='';return;}
  renderOpponentDefense();
  if(!opp){out.innerHTML='<div class="status warn">Elige primero la defensiva rival. Es obligatorio para evaluar la proyección y mostrar sus yardas permitidas por aire y tierra.</div>';back.innerHTML='';return;}
- if(availabilityBlock()){out.innerHTML='<div class="status error">Las fuentes recientes indican baja o participación incierta. Se suspende el pronóstico hasta aclarar la disponibilidad.</div>';back.innerHTML='';return;}
- if(avail==='out'){out.innerHTML='<div class="status error">Jugador marcado como OUT. No se calcula pronóstico. Verifica el reporte oficial y las reglas de anulación de cada casa.</div>';back.innerHTML='';return;}
- if(avail==='doubtful'){out.innerHTML='<div class="status warn">Participación muy incierta: se suspende la proyección hasta confirmar disponibilidad. No supongas que jugará.</div>';back.innerHTML='';return;}
  const pred=predictBaseline(player,market,season,cutoff,opp);
  if(!pred.ok){out.innerHTML=`<div class="status warn">Solo hay ${pred.n} partidos previos para ${esc(player)}. Se necesitan al menos 6; no calculamos probabilidades.</div>`;back.innerHTML='';return;}
  const p=pOver(pred,line),lower=Math.max(0,pred.mu-1.28155*pred.sigma),upper=pred.mu+1.28155*pred.sigma;
  const alerts=[];
+ if(state.tone==='warn')alerts.push(state.label+' · Resultado exclusivamente exploratorio.');
  if(avail==='unknown')alerts.push('Disponibilidad NO verificada; confirma reporte de lesiones y lista de inactivos.');
  if(avail==='limited')alerts.push('Jugador limitado / questionable; el modelo no sabe estimar sus restricciones físicas.');
  if(!opp)alerts.push('Sin rival: falta ajuste por defensiva.');
  else if(!pred.defense?.enough)alerts.push(`Muestra insuficiente de defensa ${esc(opp)}: se usa ajuste 0%.`);
  if($('teamNotes').value.trim())alerts.push('Hay novedades manuales del equipo que todavía NO se cuantifican ni verifican automáticamente.');
  const sourceWarning=!$('modelOddsVerified').checked;
- const bookmaker=sourceWarning?'<div class="status warn">Para comparar probabilidades con las casas, captura las cuotas ACTUALES de este jugador en Comparador y confirma arriba que las verificaste. Los campos se vacían al cambiar de jugador, mercado o partido.</div>':`<div class="tablebox"><table class="tbl"><thead><tr><th>Casa</th><th>Línea</th><th>Momio</th><th>Equilibrio</th><th>Over*</th><th>Diferencia*</th></tr></thead><tbody>${modelOddsRow('Draftea','dLine','dOdds',pred)}${modelOddsRow('Playdoit','pLine','pOdds',pred)}</tbody></table></div>`;
+ const bookmaker=state.tone==='warn'?'<div class="status warn">Comparación de momios suspendida hasta confirmar disponibilidad.</div>':sourceWarning?'<div class="status warn">Para comparar probabilidades con las casas, captura las cuotas ACTUALES de este jugador en Comparador y confirma arriba que las verificaste. Los campos se vacían al cambiar de jugador, mercado o partido.</div>':`<div class="tablebox"><table class="tbl"><thead><tr><th>Casa</th><th>Línea</th><th>Momio</th><th>Equilibrio</th><th>Over*</th><th>Diferencia*</th></tr></thead><tbody>${modelOddsRow('Draftea','dLine','dOdds',pred)}${modelOddsRow('Playdoit','pLine','pOdds',pred)}</tbody></table></div>`;
  out.innerHTML=`<p class="subtle">${esc(player)} · ${esc(MARKET[market])} · ${season} · semana ${cutoff}</p>
  <div class="forecast"><div class="kpi"><span>Estimación central*</span><strong>${num(pred.mu)}</strong><em>unidades del mercado</em></div><div class="kpi"><span>Prob. Over*</span><strong>${fmtP(p)}</strong><em>línea ${num(line)}</em></div><div class="kpi"><span>Prob. Under*</span><strong>${fmtP(1-p)}</strong><em>sin margen de casa</em></div></div>
  <div class="meterline"><span style="width:${p*100}%"></span><span style="width:${(1-p)*100}%"></span></div>
@@ -562,17 +562,28 @@ function profileMatch(){
 function rosterCode(r){return String(r?.status||'').trim().toUpperCase();}
 function currentRoster(r){return !!r&&rosterData?.ok===true&&rosterData.usable_for_target_week===true&&rosterData.week===rosterData.target_week&&recentStamp(rosterData.fetched_at)&&recentStamp(rosterData.source_modified,24*8)&&Number(rosterData.week)===Number($('cutoff').value);}
 function currentReport(r){return !!r&&recentStamp(injuryData?.fetched_at)&&recentStamp(r.date,72);}
-function availabilityBlock(){const {roster:r,report:p}=profileMatch();return (currentRoster(r)&&reservedCodes.has(rosterCode(r)))||(currentReport(p)&&/^(out|inactive|ir|injured reserve|pup|suspended|doubtful)$/.test(injuryKey(p.status)));}
+function availability425(manual, rosterStatus, rosterFresh, reportStatus, reportFresh, loading=false){
+ const red=/^(out|inactive|ir|injured reserve|pup|suspended)$/;
+ if(manual==='out'||(rosterFresh&&reservedCodes.has(rosterStatus))||(reportFresh&&red.test(reportStatus)))return {tone:'error',label:'ROJO · No disponible',block:true};
+ if(loading||manual==='doubtful'||(reportFresh&&reportStatus==='doubtful'))return {tone:'warn',label:'AMARILLO · Participación muy incierta o consulta pendiente',block:true};
+ if(manual==='limited'||(reportStatus&&!/^(active|available|healthy)$/.test(reportStatus))||(rosterStatus&&(!rosterFresh||rosterStatus!=='ACT')))return {tone:'warn',label:'AMARILLO · Disponibilidad incierta',block:false};
+ if(manual==='active')return {tone:'',label:'VERDE · Confirmado manualmente',block:false};
+ return {tone:'warn',label:'AMARILLO · Sin confirmación para el partido',block:false};
+}
+let availability425Loading=false;
+function availabilityState425(){const {roster:r,report:p}=profileMatch();return availability425($('modelAvailability').value,rosterCode(r),currentRoster(r),injuryKey(p?.status),currentReport(p),availability425Loading);}
+function availabilityBlock(){return availabilityState425().block;}
 function photoUrl(r,p){const id=String(r?.espn_id||p?.id||'');if(/^\d+$/.test(id))return 'https://a.espncdn.com/i/headshots/nfl/players/full/'+id+'.png';try{const u=new URL(r?.headshot||'');if(u.protocol==='https:'&&['static.www.nfl.com','www.nfl.com','a.espncdn.com','a2.espncdn.com','a3.espncdn.com','a4.espncdn.com','images.nfl.com','static.nfl.com'].includes(u.hostname))return u.href;}catch(e){}return '';}
 function logoUrl(team){const t=String(team||'').toUpperCase(),aliases={LA:'LAR',JAC:'JAX',WSH:'WAS'};const v=aliases[t]||t;return /^[A-Z]{2,3}$/.test(v)?'https://a.espncdn.com/i/teamlogos/nfl/500/'+v.toLowerCase()+'.png':'';}
 function renderInjury(){
  const el=$('injuryOutput');if(!el)return;const {player,roster:r,report:p}=profileMatch();
  if(!player){el.className='status warn';el.textContent='Selecciona un jugador.';return;}
  const rc=rosterCode(r),rFresh=currentRoster(r),pFresh=currentReport(p),blocked=availabilityBlock();
- const active=rFresh&&rc==='ACT'&&!blocked;
- el.className='status '+(blocked?'error':active?'':'warn');
+ const state=availabilityState425();
+ el.className='status '+state.tone;
  const team=r?.team||p?.team||'',pos=r?.position||p?.position||'',photo=photoUrl(r,p),logo=logoUrl(team);
  let html='<div class="player-profile"><div class="player-photo"><span aria-hidden="true">👤</span>'+(photo?'<img alt="" src="'+esc(photo)+'">':'')+'</div><div class="identity"><b>'+esc(r?.name||p?.name||player)+'</b><div class="subtle">'+esc([pos,team||p?.team_name].filter(Boolean).join(' · ')||'Equipo/posición sin verificar')+'</div></div>'+(logo?'<img class="team-logo" alt="" src="'+esc(logo)+'">':'')+'</div>';
+ html+='<div class="source-row"><b>'+esc(state.label)+'</b></div>';
  html+='<div class="source-row"><b>Plantilla · nflverse</b>'+(r?esc(rosterLabels[rc]||rc||'Sin estado')+(r.status_description?' · '+esc(r.status_description):'')+'<br>Semana de plantilla: '+esc(rosterData.week)+' · '+esc(rosterData.season)+'<br>Fecha de archivo: '+esc(injuryDate(rosterData.source_modified))+'<br>Descarga: '+esc(injuryDate(rosterData.fetched_at))+(rFresh?'':'<br>Antigüedad o semana no confirmada; revisar fuente oficial.'):'Sin coincidencia o fuente no disponible. No confirma disponibilidad.')+'</div>';
  html+='<div class="source-row"><b>Lesiones · ESPN</b>'+(p?esc(injuryLabels[injuryKey(p.status)]||'Estado no clasificado')+' ('+esc(p.status)+')<br>Lesión: '+esc(injuryDetail(p))+'<br>Fecha del reporte: '+esc(injuryDate(p.date))+'<br>Descarga: '+esc(injuryDate(injuryData.fetched_at))+(pFresh?'':'<br>Reporte antiguo o fecha no confirmada.'):'Sin coincidencia o fuente no disponible. No significa que esté sano.')+'</div>';
  if(blocked)html+='<b>Alerta: estado de baja o participación incierta reportado. Se suspende la estimación experimental hasta actualizar las fuentes.</b>';
@@ -581,15 +592,16 @@ function renderInjury(){
  el.innerHTML=html;for(const img of el.querySelectorAll('img')){const fallback=img.parentElement.querySelector('span');const show=()=>{if(fallback)fallback.hidden=true;};const fail=()=>{if(fallback)fallback.hidden=false;img.remove();};img.addEventListener('load',show,{once:true});img.addEventListener('error',fail,{once:true});if(img.complete){if(img.naturalWidth)show();else fail();}}
 }
 async function loadInjuries(){
+ availability425Loading=true;invalidateModel();
  const id=++injuryRequest,el=$('injuryOutput');el.className='status warn';el.textContent='Consultando reportes publicados…';
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);
  async function get(path){try{const res=await fetch(path+'?ts='+Date.now(),{cache:'no-store',signal:ac.signal});if(!res.ok)throw Error('HTTP '+res.status);const j=await res.json();if(!Array.isArray(j.records))throw Error('Formato inválido');return j;}catch(e){return null;}}
- try{const [i,r]=await Promise.all([get('./data/injuries.json'),get('./data/rosters.json')]);if(id!==injuryRequest)return;injuryData=i;rosterData=r;renderInjury();renderTeamImpact();renderNews();if(availabilityBlock())invalidateModel();}finally{clearTimeout(timer);}
+ try{const [i,r]=await Promise.all([get('./data/injuries.json'),get('./data/rosters.json')]);if(id!==injuryRequest)return;injuryData=i;rosterData=r;availability425Loading=false;invalidateModel();renderInjury();renderTeamImpact();renderNews();}finally{clearTimeout(timer);}
 }
 $('reloadInjuries').addEventListener('click',loadInjuries);
 for(const id of ['player','season','cutoff'])$(id).addEventListener('change',()=>{$('modelAvailability').value='unknown';$('teamNotes').value='';renderInjury();});
-$('modelOpp').addEventListener('change',()=>{$('modelAvailability').value='unknown';$('teamNotes').value='';});
-$('modelAvailability').addEventListener('change',invalidateModel);
+$('modelOpp').addEventListener('change',()=>{$('modelAvailability').value='unknown';$('teamNotes').value='';renderInjury();});
+$('modelAvailability').addEventListener('change',()=>{invalidateModel();renderInjury();});
 $('analyze').addEventListener('click',()=>{invalidateModel();renderInjury();});
 document.querySelector('[data-tab="modelo"]').addEventListener('click',async()=>{await loadInjuries();await Promise.all([loadSmartMatch(true),loadNews()]);});
 
